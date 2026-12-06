@@ -153,6 +153,11 @@ describe("fetchAllVaults (testnet)", () => {
   beforeEach(() => {
     clearVaultCache();
     vi.clearAllMocks();
+    // Stub PoolV2.load for the blend-eurc-testnet pool so tests that only
+    // care about the meridian-usdc vault don't make real network calls.
+    vi.spyOn(PoolV2, "load").mockResolvedValue({
+      reserves: new Map(),
+    } as unknown as Awaited<ReturnType<typeof PoolV2.load>>);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -165,11 +170,12 @@ describe("fetchAllVaults (testnet)", () => {
     vi.mocked(toBigInt).mockReturnValue(10_000_000_000n);
 
     const vaults = await fetchAllVaults("testnet");
-    expect(vaults).toHaveLength(1);
-    expect(vaults[0].id).toBe("meridian-usdc");
-    expect(vaults[0].protocol).toBe("meridian");
-    expect(vaults[0].tvl).toBe(1000);
-    expect(vaults[0].riskLevel).toBe("safe");
+    // testnet now includes meridian-usdc and blend-eurc-testnet.
+    const meridianVault = vaults.find((v) => v.id === "meridian-usdc");
+    expect(meridianVault).toBeDefined();
+    expect(meridianVault?.protocol).toBe("meridian");
+    expect(meridianVault?.tvl).toBe(1000);
+    expect(meridianVault?.riskLevel).toBe("safe");
   });
 
   it("returns zero TVL when get_total_assets returns zero", async () => {
@@ -177,7 +183,8 @@ describe("fetchAllVaults (testnet)", () => {
     vi.mocked(toBigInt).mockReturnValue(0n);
 
     const vaults = await fetchAllVaults("testnet");
-    expect(vaults[0].tvl).toBe(0);
+    const meridianVault = vaults.find((v) => v.id === "meridian-usdc");
+    expect(meridianVault?.tvl).toBe(0);
   });
 
   it("does not cache testnet results between calls", async () => {
@@ -210,7 +217,8 @@ describe("fetchAllVaults (testnet)", () => {
       expect.objectContaining({ rpc: expect.any(String) }),
       POOL_ID
     );
-    expect(vaults[0].apy).toBe(8);
+    const meridianVault = vaults.find((v) => v.id === "meridian-usdc");
+    expect(meridianVault?.apy).toBe(8);
   });
 
   it("returns apy 0 without querying Blend when the adapter wraps an unrecognised protocol", async () => {
@@ -220,7 +228,113 @@ describe("fetchAllVaults (testnet)", () => {
 
     const vaults = await fetchAllVaults("testnet");
 
-    expect(vaults[0].apy).toBe(0);
-    expect(loadSpy).not.toHaveBeenCalled();
+    const meridianVault = vaults.find((v) => v.id === "meridian-usdc");
+    expect(meridianVault?.apy).toBe(0);
+    // PoolV2.load may be called for the blend-eurc-testnet entry in
+    // KNOWN_POOLS.testnet, but must NOT be called for the meridian vault's
+    // Blend adapter pool (POOL_ID).
+    expect(loadSpy).not.toHaveBeenCalledWith(expect.anything(), POOL_ID);
+  });
+});
+
+describe("fetchAllVaults (testnet — EURC pool)", () => {
+  beforeEach(() => {
+    clearVaultCache();
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearVaultCache();
+  });
+
+  it("includes the blend-eurc-testnet pool in the testnet vault list", async () => {
+    const eurcAssetId =
+      "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ";
+
+    const loadSpy = vi.spyOn(PoolV2, "load").mockResolvedValue({
+      reserves: new Map([
+        [
+          eurcAssetId,
+          { totalSupply: () => 5_000_000_000n, estSupplyApy: 0.04 },
+        ],
+      ]),
+    } as unknown as Awaited<ReturnType<typeof PoolV2.load>>);
+
+    mockAdapterDiscovery({ totalAssets: 0n, protocol: "none" });
+    vi.mocked(toBigInt).mockReturnValue(0n);
+
+    const vaults = await fetchAllVaults("testnet");
+
+    const eurcVault = vaults.find((v) => v.id === "blend-eurc-testnet");
+    expect(eurcVault).toBeDefined();
+    expect(eurcVault?.protocol).toBe("blend");
+    expect(eurcVault?.asset).toBe("EURC");
+    expect(eurcVault?.apy).toBe(4);
+    // 5_000_000_000 stroops / 1e7 = 500 EURC
+    expect(eurcVault?.tvl).toBe(500);
+    expect(loadSpy).toHaveBeenCalled();
+  });
+
+  it("returns apy 0 and tvl 0 for EURC pool when the reserve is absent", async () => {
+    vi.spyOn(PoolV2, "load").mockResolvedValue({
+      reserves: new Map(),
+    } as unknown as Awaited<ReturnType<typeof PoolV2.load>>);
+
+    mockAdapterDiscovery({ totalAssets: 0n, protocol: "none" });
+    vi.mocked(toBigInt).mockReturnValue(0n);
+
+    const vaults = await fetchAllVaults("testnet");
+
+    const eurcVault = vaults.find((v) => v.id === "blend-eurc-testnet");
+    expect(eurcVault).toBeDefined();
+    expect(eurcVault?.apy).toBe(0);
+    expect(eurcVault?.tvl).toBe(0);
+  });
+});
+
+describe("fetchAllVaults (mainnet — EURC pool)", () => {
+  beforeEach(() => clearVaultCache());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    clearVaultCache();
+  });
+
+  const EURC_UUID = "3a61420f-6f6e-45f9-accc-8d23f5a32d33";
+
+  it("includes blend-eurc-fixed when DeFiLlama returns the EURC pool", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              data: [
+                {
+                  pool: EURC_UUID,
+                  project: "blend",
+                  symbol: "EURC",
+                  tvlUsd: 2_000_000,
+                  apy: 3.75,
+                  apyPct1D: 0,
+                  apyPct7D: 0.5,
+                  apyPct30D: null,
+                  poolMeta: null,
+                  stablecoin: true,
+                  chain: "Stellar",
+                },
+              ],
+            }),
+            { status: 200 }
+          )
+      )
+    );
+
+    const vaults = await fetchAllVaults("mainnet");
+    const eurcVault = vaults.find((v) => v.id === "blend-eurc-fixed");
+    expect(eurcVault).toBeDefined();
+    expect(eurcVault?.protocol).toBe("blend");
+    expect(eurcVault?.apy).toBe(3.75);
+    expect(eurcVault?.tvl).toBe(2_000_000);
   });
 });

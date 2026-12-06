@@ -38,6 +38,9 @@ vi.mock("../../hooks/useVaults", () => ({ useVaults: vi.fn() }));
 vi.mock("../../hooks/usePositions", () => ({ usePositions: vi.fn() }));
 vi.mock("../../hooks/useVaultActions", () => ({ useVaultActions: vi.fn() }));
 vi.mock("../../hooks/useWalletConnect", () => ({ useWalletConnect: vi.fn() }));
+vi.mock("../../hooks/useYieldHistory", () => ({
+  useYieldHistory: vi.fn(() => ({ snapshots: [], isLoading: false })),
+}));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

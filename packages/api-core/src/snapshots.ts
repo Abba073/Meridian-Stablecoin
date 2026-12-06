@@ -1,5 +1,9 @@
 import { APP_NETWORK, isValidStellarAddress } from "@meridian/shared";
-import { KNOWN_POOLS, fetchYieldHistory } from "@meridian/stellar-sdk-helpers";
+import {
+  KNOWN_POOLS,
+  fetchYieldHistory,
+  type YieldSnapshot,
+} from "@meridian/stellar-sdk-helpers";
 import type { RouteResult } from "./types";
 
 /**
@@ -63,14 +67,21 @@ export async function handleGetYieldSnapshots(
           vault.contractId,
           publicKey
         );
-        return result.snapshots.map((s) => ({
+        return result.snapshots.map((s: YieldSnapshot) => ({
           ...s,
           vaultId: vault.id,
         }));
       })
     );
 
-    const snapshots = perVault.flat().sort((a, b) => a.timestamp - b.timestamp);
+    const snapshots = perVault
+      .flat()
+      .sort(
+        (
+          a: YieldSnapshot & { vaultId: string },
+          b: YieldSnapshot & { vaultId: string }
+        ) => a.timestamp - b.timestamp
+      );
 
     return {
       status: 200,

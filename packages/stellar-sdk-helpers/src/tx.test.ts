@@ -25,7 +25,7 @@ import {
 } from "./tx";
 import type { StellarNetwork } from "./types";
 import { isMigrationCooldownError } from "./keeper-tx";
-import { CONTRACT_ADDRESSES, USDC_ISSUER } from "@meridian/shared";
+import { CONTRACT_ADDRESSES, USDC_ISSUER, EURC_ISSUER } from "@meridian/shared";
 
 const { SUCCESS, FAILED, NOT_FOUND } = rpc.Api.GetTransactionStatus;
 
@@ -479,9 +479,13 @@ describe("buildAddTrustlineTx", () => {
 
   it("throws when all required trustlines already exist", async () => {
     // mUSDC is a SEP-41 contract token post-#578 (MUSDC_ISSUER.testnet is
-    // ""), so it has no classic trustline to check — only USDC is required.
+    // ""), so it has no classic trustline to check — USDC and EURC are the
+    // two required classic trustlines on testnet.
     vi.spyOn(Horizon.Server.prototype, "loadAccount").mockResolvedValue({
-      balances: [makeBalance("USDC", USDC_ISSUER_TESTNET)],
+      balances: [
+        makeBalance("USDC", USDC_ISSUER_TESTNET),
+        makeBalance("EURC", EURC_ISSUER.testnet),
+      ],
     } as unknown as Awaited<ReturnType<Horizon.Server["loadAccount"]>>);
 
     await expect(

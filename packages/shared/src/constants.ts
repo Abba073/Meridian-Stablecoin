@@ -14,6 +14,14 @@ export const USDC_ISSUER: Record<string, string> = {
   mainnet: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
 };
 
+// Per-network classic EURC asset issuers. Used for EURC trustline setup and
+// SAC address derivation. These are Circle's official EURC issuers on each
+// network.
+export const EURC_ISSUER: Record<string, string> = {
+  testnet: "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO15WTEU4EF4BX",
+  mainnet: "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+};
+
 // mUSDC's classic-asset issuer, for networks where mUSDC still predates the
 // #578 cutover to a custom SEP-41 token contract (see
 // apps/docs/architecture/vault-contract.md#transferable-shares). An empty
@@ -66,6 +74,9 @@ export const CONTRACT_ADDRESSES = {
     // "Vault migration history" for the old address and its (empty)
     // pre-cutover balance.
     vault: "CAIQBVLBIUWQGE6DQUHDMZ2QWI7QP6KTCN7GP2BIZ6JZC4ES47JO4SSM",
+    // Meridian EURC vault: not yet deployed on testnet. Set to a non-empty
+    // string once deployed to enable the EURC deposit path.
+    eurc_vault: "",
   },
   mainnet: {
     blend: {
@@ -92,6 +103,9 @@ export const CONTRACT_ADDRESSES = {
     // rebuild, so it could never be verified against source (see the
     // "Mainnet deployment record" in apps/docs/operations/mainnet-deployment.md).
     vault: "CBRAD5MD7CCXNXRLRGTRKG4NNZKR3N643VUEBNJGWB2L6KLZDLFWMXHQ",
+    // Meridian EURC vault: not yet deployed on mainnet. Set to a non-empty
+    // string once deployed and update the meridian-eurc entry in KNOWN_POOLS.
+    eurc_vault: "",
   },
 } as const;
 
@@ -152,4 +166,8 @@ export const APP_ADDRESSES = CONTRACT_ADDRESSES[_networkKey];
 
 export function isDefindexConfigured(): boolean {
   return Boolean(process.env.DEFINDEX_VAULT_ID ?? APP_ADDRESSES.defindex.vault);
+}
+
+export function isEurcVaultConfigured(): boolean {
+  return Boolean(process.env.EURC_VAULT_ID ?? APP_ADDRESSES.eurc_vault);
 }

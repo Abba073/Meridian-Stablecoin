@@ -1,4 +1,4 @@
-import { USDC_ISSUER, MUSDC_ISSUER } from "@meridian/shared";
+import { USDC_ISSUER, EURC_ISSUER, MUSDC_ISSUER } from "@meridian/shared";
 import { useWalletStore } from "../store/wallet";
 import { api } from "../lib/api";
 import { fetchBalances } from "../lib/horizonAccount";
@@ -9,14 +9,15 @@ import { useTranslation } from "react-i18next";
 // A trustline just needs to exist (balance can be 0) to receive that asset,
 // unlike hasBlendUsdcBalance which also requires a positive balance.
 // Checked proactively before depositing so a first-time depositor's missing
-// mUSDC (or USDC) trustline is established silently up front, instead of the
-// deposit failing on-chain and the user having to notice and click a
-// separate "Add Assets" step.
+// mUSDC (or USDC, or EURC) trustline is established silently up front,
+// instead of the deposit failing on-chain and the user having to notice and
+// click a separate "Add Assets" step.
 export async function hasRequiredTrustlines(
   publicKey: string,
   network: string
 ): Promise<boolean> {
   const usdcIssuer = USDC_ISSUER[network];
+  const eurcIssuer = EURC_ISSUER[network];
   const musdcIssuer = MUSDC_ISSUER[network];
   try {
     const account = await fetchBalances(publicKey, network);
@@ -26,8 +27,9 @@ export async function hasRequiredTrustlines(
         (b) => b.asset_code === code && b.asset_issuer === issuer
       );
     const hasUsdc = !usdcIssuer || hasTrustline("USDC", usdcIssuer);
+    const hasEurc = !eurcIssuer || hasTrustline("EURC", eurcIssuer);
     const hasMusdc = !musdcIssuer || hasTrustline("MUSDC", musdcIssuer);
-    return hasUsdc && hasMusdc;
+    return hasUsdc && hasEurc && hasMusdc;
   } catch {
     return true;
   }

@@ -45,18 +45,20 @@ beforeEach(() => {
 });
 
 describe("wallet registry", () => {
-  it("lists Freighter, LOBSTR, and xBull as picker-wired adapters", () => {
-    // AlbedoWallet is implemented and tested (see albedo-wallet.test.ts) but
-    // deliberately not wired into WALLETS yet: wallet-picker UI exposure is
-    // out of scope for the PR that added it (#674), gated on #611.
-    expect(WALLETS.map((w) => w.id)).toEqual(["freighter", "lobstr", "xbull"]);
+  it("lists Freighter, LOBSTR, xBull, and Albedo as picker-wired adapters", () => {
+    expect(WALLETS.map((w) => w.id)).toEqual([
+      "freighter",
+      "lobstr",
+      "xbull",
+      "albedo",
+    ]);
   });
 
-  it("isWalletId accepts only picker-wired ids", () => {
+  it("isWalletId accepts all picker-wired ids including albedo", () => {
     expect(isWalletId("freighter")).toBe(true);
     expect(isWalletId("lobstr")).toBe(true);
     expect(isWalletId("xbull")).toBe(true);
-    expect(isWalletId("albedo")).toBe(false);
+    expect(isWalletId("albedo")).toBe(true);
     expect(isWalletId(null)).toBe(false);
   });
 

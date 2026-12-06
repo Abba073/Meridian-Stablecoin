@@ -42,6 +42,11 @@ export const KNOWN_POOLS: {
       name: "Blend Capital",
       protocol: "blend",
       label: "Fixed Pool",
+      // Blend Fixed Pool V2, EURC reserve. Same pool contract as USDC fixed;
+      // the reserve asset differentiates the two entries.
+      contractId: "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+      // Stellar Asset Contract for Circle's mainnet EURC (issuer GDHU6WRG4IEQ...).
+      assetId: "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
     },
     "48c597dc-9367-4b4a-aa10-49b9755c4c2e": {
       id: "blend-usdc-variable",
@@ -67,6 +72,18 @@ export const KNOWN_POOLS: {
       contractId: "CBRAD5MD7CCXNXRLRGTRKG4NNZKR3N643VUEBNJGWB2L6KLZDLFWMXHQ",
       assetId: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
     },
+    // Meridian EURC vault: not yet deployed on mainnet. The entry is
+    // pre-registered here so the UI can surface EURC APY data from the
+    // Blend pool above and the deposit path is wired the moment a vault
+    // is deployed and its address added to CONTRACT_ADDRESSES.
+    "meridian-eurc": {
+      id: "meridian-eurc",
+      name: "Meridian",
+      protocol: "meridian",
+      label: "EURC Vault",
+      // No contractId until deployed; leaves the entry display-only.
+      assetId: "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+    },
   },
   testnet: {
     // Meridian coordinator vault: protocol-agnostic entry point. The vault
@@ -80,6 +97,18 @@ export const KNOWN_POOLS: {
       contractId: "CAIQBVLBIUWQGE6DQUHDMZ2QWI7QP6KTCN7GP2BIZ6JZC4ES47JO4SSM",
       assetId: "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
       asset: "USDC",
+    },
+    // Blend testnet EURC pool — for display/APY comparison. EURC on testnet
+    // uses Circle's EURC test issuer (GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO15WTEU4EF4BX).
+    "blend-eurc-testnet": {
+      id: "blend-eurc-testnet",
+      name: "Blend Capital",
+      protocol: "blend",
+      label: "EURC Pool",
+      contractId: "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+      // Stellar Asset Contract for Circle's testnet EURC.
+      assetId: "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+      asset: "EURC",
     },
   },
 };

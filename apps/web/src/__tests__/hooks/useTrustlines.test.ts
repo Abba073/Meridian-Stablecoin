@@ -6,13 +6,19 @@ import {
 } from "../../hooks/useTrustlines";
 import { useWalletStore } from "../../store/wallet";
 import { useToastStore } from "../../store/toast";
-import { USDC_ISSUER, MUSDC_ISSUER, APP_NETWORK } from "@meridian/shared";
+import {
+  USDC_ISSUER,
+  EURC_ISSUER,
+  MUSDC_ISSUER,
+  APP_NETWORK,
+} from "@meridian/shared";
 
 const KEY = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 // Pulled from the source of truth rather than hardcoded, so these fixtures
 // don't drift out of sync the next time the vault (and its mUSDC issuer) is
 // redeployed, as happened with the previous hardcoded value in #514.
 const BLEND_TESTNET_USDC_ISSUER = USDC_ISSUER.testnet;
+const EURC_TESTNET_ISSUER = EURC_ISSUER.testnet;
 const MUSDC_TESTNET_ISSUER = MUSDC_ISSUER.testnet;
 
 vi.mock("../../lib/wallet", () => ({
@@ -56,6 +62,12 @@ function bothTrustlinesHorizonResponse() {
         },
         {
           asset_type: "credit_alphanum4",
+          asset_code: "EURC",
+          asset_issuer: EURC_TESTNET_ISSUER,
+          balance: "0.0000000",
+        },
+        {
+          asset_type: "credit_alphanum4",
           asset_code: "MUSDC",
           asset_issuer: MUSDC_TESTNET_ISSUER,
           balance: "0.0000000",
@@ -76,6 +88,12 @@ function missingMusdcTrustlineHorizonResponse() {
           asset_issuer: BLEND_TESTNET_USDC_ISSUER,
           balance: "100.0000000",
         },
+        {
+          asset_type: "credit_alphanum4",
+          asset_code: "EURC",
+          asset_issuer: EURC_TESTNET_ISSUER,
+          balance: "0.0000000",
+        },
       ],
     }),
     { status: 200 }
@@ -84,6 +102,22 @@ function missingMusdcTrustlineHorizonResponse() {
 
 function missingUsdcTrustlineHorizonResponse() {
   return new Response(JSON.stringify({ balances: [] }), { status: 200 });
+}
+
+function missingEurcTrustlineHorizonResponse() {
+  return new Response(
+    JSON.stringify({
+      balances: [
+        {
+          asset_type: "credit_alphanum4",
+          asset_code: "USDC",
+          asset_issuer: BLEND_TESTNET_USDC_ISSUER,
+          balance: "100.0000000",
+        },
+      ],
+    }),
+    { status: 200 }
+  );
 }
 
 beforeEach(() => {
@@ -123,6 +157,15 @@ describe("useTrustlines", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => missingUsdcTrustlineHorizonResponse())
+    );
+    const result = await hasRequiredTrustlines(KEY, "testnet");
+    expect(result).toBe(false);
+  });
+
+  it("reports trustlines missing when EURC is absent", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => missingEurcTrustlineHorizonResponse())
     );
     const result = await hasRequiredTrustlines(KEY, "testnet");
     expect(result).toBe(false);

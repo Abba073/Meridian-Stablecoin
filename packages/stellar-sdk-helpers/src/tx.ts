@@ -18,6 +18,7 @@ import {
   withRetry,
   withRaceTimeout,
   USDC_ISSUER,
+  EURC_ISSUER,
   MUSDC_ISSUER,
   CONTRACT_ADDRESSES,
 } from "@meridian/shared";
@@ -70,6 +71,13 @@ function musdcAsset(network: StellarNetwork): Asset {
   if (!issuer)
     throw new Error(`No mUSDC issuer for network: ${network.network}`);
   return new Asset("MUSDC", issuer);
+}
+
+function eurcAsset(network: StellarNetwork): Asset {
+  const issuer = EURC_ISSUER[network.network];
+  if (!issuer)
+    throw new Error(`No EURC issuer for network: ${network.network}`);
+  return new Asset("EURC", issuer);
 }
 
 function horizonServer(network: StellarNetwork): Horizon.Server {
@@ -182,11 +190,10 @@ export async function prepareSorobanTx(
 }
 
 /**
- * Build an unsigned Stellar transaction that adds a USDC trustline (and, on a
- * network where mUSDC still predates the #578 SEP-41 cutover, an mUSDC one
- * too; mUSDC never needs a trustline post-cutover, see `MUSDC_ISSUER` in
- * constants.ts) for `walletAddress`. Skips any trustline that already
- * exists. Throws if all required trustlines are already present.
+ * Build an unsigned Stellar transaction that adds USDC, EURC, and (on a
+ * network where mUSDC still predates the #578 SEP-41 cutover) an mUSDC
+ * trustline for `walletAddress`. Skips any trustline that already exists.
+ * Throws if all required trustlines are already present.
  */
 export async function buildAddTrustlineTx(
   walletAddress: string,
@@ -203,6 +210,10 @@ export async function buildAddTrustlineTx(
     !hasAssetTrustline(balances, "USDC", USDC_ISSUER[network.network] ?? "")
   ) {
     ops.push(Operation.changeTrust({ asset: usdcAsset(network) }));
+  }
+  const eurcIssuer = EURC_ISSUER[network.network];
+  if (eurcIssuer && !hasAssetTrustline(balances, "EURC", eurcIssuer)) {
+    ops.push(Operation.changeTrust({ asset: eurcAsset(network) }));
   }
   const musdcIssuer = MUSDC_ISSUER[network.network];
   if (musdcIssuer && !hasAssetTrustline(balances, "MUSDC", musdcIssuer)) {
@@ -370,6 +381,7 @@ function allowedContractIds(network: StellarNetwork): Set<string> {
   add(addresses.blend.pool);
   add(addresses.defindex.vault);
   add(addresses.vault);
+  add(addresses.eurc_vault);
   for (const pool of Object.values(KNOWN_POOLS[key])) {
     add(pool.contractId);
   }
@@ -380,6 +392,8 @@ function allowedTrustlineIssuers(network: StellarNetwork): Set<string> {
   const issuers = new Set<string>();
   const usdc = USDC_ISSUER[network.network];
   if (usdc) issuers.add(usdc);
+  const eurc = EURC_ISSUER[network.network];
+  if (eurc) issuers.add(eurc);
   const musdc = MUSDC_ISSUER[network.network];
   if (musdc) issuers.add(musdc);
   return issuers;

@@ -109,4 +109,19 @@ export const api = {
       }>;
       updatedAt: string;
     }>(`/api/v1/admin/history?vaultId=${encodeURIComponent(vaultId)}`),
+
+  getYieldSnapshots: (publicKey: string, vaultId?: string) => {
+    const params = vaultId ? `?vaultId=${encodeURIComponent(vaultId)}` : "";
+    return apiFetch<{
+      publicKey: string;
+      snapshots: Array<{
+        timestamp: number;
+        ledger: number;
+        value: number;
+        principal: number;
+        vaultId: string;
+      }>;
+      updatedAt: string;
+    }>(`/api/v1/positions/${encodeURIComponent(publicKey)}/snapshots${params}`);
+  },
 };
